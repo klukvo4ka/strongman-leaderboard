@@ -1,0 +1,13 @@
+MOCK_MODE = True
+DB_PATH = "data/leaderboard.db"
+FLASK_PORT = 5002
+STRIKE_PRICE = 5.0
+MACHINE_ID = "MACHINE_01"
+UNLOCK_GPIO_PIN = 17
+UNLOCK_PULSE_DURATION = 0.5
+WECHAT_APP_ID = "wx_sandbox_demo"
+WECHAT_MCH_ID = "1234567890"
+WECHAT_API_KEY = "sandbox_key_32chars_placeholder00"
+ALIPAY_APP_ID = "2021000000000000"
+ALIPAY_SANDBOX = True
+SESSION_SECRET = "strongman_secret_key_change_me"
