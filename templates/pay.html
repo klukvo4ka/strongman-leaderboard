@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strongman — Play</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0d0d0d;
+    color: #f0f0f0;
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .container {
+    width: 100%;
+    max-width: 420px;
+    padding: 32px 24px;
+    text-align: center;
+  }
+  h1 {
+    font-size: 3rem;
+    letter-spacing: 0.2em;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    color: #888;
+    font-size: 1rem;
+    margin-bottom: 32px;
+    letter-spacing: 0.05em;
+  }
+  input {
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: #f0f0f0;
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  input:focus { border-color: #555; }
+  input::placeholder { color: #555; }
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  button {
+    flex: 1;
+    background: #1e1e1e;
+    border: 1px solid #444;
+    color: #f0f0f0;
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 14px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #2a2a2a; border-color: #666; }
+  button.mock-btn {
+    background: #1a2a1a;
+    border-color: #3a6a3a;
+    color: #7ec87e;
+    margin-top: 16px;
+    width: 100%;
+  }
+  button.mock-btn:hover { background: #223322; }
+  .qr-img {
+    width: 220px;
+    height: 220px;
+    border: 2px solid #333;
+    border-radius: 8px;
+    margin: 20px auto;
+    display: block;
+  }
+  .provider-label {
+    color: #888;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .price-label {
+    font-size: 1.6rem;
+    color: #f0c040;
+    margin-bottom: 8px;
+  }
+  .go-text {
+    font-size: 6rem;
+    font-weight: bold;
+    color: #7ec87e;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+    animation: pulse 0.6s ease-in-out infinite alternate;
+  }
+  @keyframes pulse {
+    from { opacity: 0.8; transform: scale(1); }
+    to   { opacity: 1;   transform: scale(1.05); }
+  }
+  .go-sub { color: #888; font-size: 1rem; letter-spacing: 0.06em; }
+  .hidden { display: none !important; }
+  .error-msg { color: #e05050; font-size: 0.9rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div id="state-form">
+    <h1>STRONGMAN</h1>
+    <p class="subtitle">5 ¥ per attempt</p>
+    <input id="nickname" type="text" placeholder="Your name" required maxlength="32">
+    <input id="phone" type="tel" placeholder="Phone (optional)" maxlength="20">
+    <div class="btn-row">
+      <button id="btn-wechat" onclick="startPayment('wechat')">WeChat Pay</button>
+      <button id="btn-alipay" onclick="startPayment('alipay')">Alipay</button>
+    </div>
+    <p class="error-msg hidden" id="form-error"></p>
+  </div>
+
+  <div id="state-qr" class="hidden">
+    <p class="subtitle" style="margin-bottom:12px;">Scan to pay</p>
+    <img id="qr-img" class="qr-img" src="" alt="QR code">
+    <p class="provider-label" id="qr-provider"></p>
+    <p class="price-label">5 ¥</p>
+    <button class="mock-btn hidden" id="mock-btn" onclick="simulatePay()">Simulate payment</button>
+  </div>
+
+  <div id="state-ready" class="hidden">
+    <p class="go-text">GO!</p>
+    <p class="go-sub">Machine unlocked — strike now</p>
+  </div>
+
+</div>
+<script>
+  let currentPaymentId = null;
+  let pollTimer = null;
+
+  function showState(id) {
+    ['state-form','state-qr','state-ready'].forEach(s => {
+      document.getElementById(s).classList.toggle('hidden', s !== id);
+    });
+  }
+
+  async function startPayment(provider) {
+    const nickname = document.getElementById('nickname').value.trim();
+    if (!nickname) {
+      const err = document.getElementById('form-error');
+      err.textContent = 'Please enter your name.';
+      err.classList.remove('hidden');
+      return;
+    }
+    document.getElementById('form-error').classList.add('hidden');
+    document.getElementById('btn-wechat').disabled = true;
+    document.getElementById('btn-alipay').disabled = true;
+
+    const body = {
+      nickname,
+      phone: document.getElementById('phone').value.trim() || null,
+      provider,
+    };
+
+    const res = await fetch('/play/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+
+    currentPaymentId = data.payment_id;
+    document.getElementById('qr-img').src = 'data:image/png;base64,' + data.qr_base64;
+    document.getElementById('qr-provider').textContent = provider === 'wechat' ? 'WeChat Pay' : 'Alipay';
+
+    const mockBtn = document.getElementById('mock-btn');
+    {% if config.MOCK_MODE %}
+    mockBtn.classList.remove('hidden');
+    {% endif %}
+
+    showState('state-qr');
+    startPolling();
+  }
+
+  async function simulatePay() {
+    if (!currentPaymentId) return;
+    await fetch('/mock/pay/' + currentPaymentId, {method: 'POST'});
+  }
+
+  function startPolling() {
+    pollTimer = setInterval(async () => {
+      if (!currentPaymentId) return;
+      const res = await fetch('/play/status/' + currentPaymentId);
+      const data = await res.json();
+      if (data.unlocked) {
+        clearInterval(pollTimer);
+        await fetch('/play/unlock/' + currentPaymentId, {method: 'POST'});
+        showState('state-ready');
+        setTimeout(() => { window.location.href = '/leaderboard'; }, 3000);
+      }
+    }, 2000);
+  }
+</script>
+</body>
+</html>

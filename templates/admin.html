@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0d0d0d;
+    color: #f0f0f0;
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100vh;
+    padding: 40px 16px;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.8rem;
+    letter-spacing: 0.2em;
+    color: #fff;
+    margin-bottom: 28px;
+  }
+  h2 {
+    font-size: 0.85rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 12px;
+    margin-top: 32px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .stat-card {
+    background: #161616;
+    border: 1px solid #252525;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .stat-card .value {
+    font-size: 1.8rem;
+    color: #f0c040;
+  }
+  .stat-card .label {
+    font-size: 0.72rem;
+    color: #666;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  thead th {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #555;
+    padding: 8px 10px;
+    border-bottom: 1px solid #222;
+    text-align: left;
+  }
+  tbody tr { border-bottom: 1px solid #1a1a1a; }
+  tbody td { padding: 10px 10px; font-size: 0.9rem; }
+  .rank-cell { width: 40px; text-align: center; }
+  .rank-1 { color: #ffd700; }
+  .rank-2 { color: #c0c0c0; }
+  .rank-3 { color: #cd7f32; }
+  .unlock-btn {
+    margin-top: 32px;
+    background: #1a1a1a;
+    border: 1px solid #555;
+    color: #f0f0f0;
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 12px 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: background 0.15s;
+  }
+  .unlock-btn:hover { background: #2a2a2a; }
+  .unlock-result {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: #7ec87e;
+    min-height: 1.2em;
+  }
+  .empty-msg { color: #555; padding: 20px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>ADMIN</h1>
+
+  <h2>Stats</h2>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="value" id="total-attempts">—</div>
+      <div class="label">Total Attempts</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="unique-players">—</div>
+      <div class="label">Unique Players</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="top-score">—</div>
+      <div class="label">Top Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="avg-score">—</div>
+      <div class="label">Avg Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="top-force">—</div>
+      <div class="label">Top Force kg</div>
+    </div>
+  </div>
+
+  <h2>Leaderboard</h2>
+  <table>
+    <thead>
+      <tr>
+        <th class="rank-cell">#</th>
+        <th>Name</th>
+        <th>Best Score</th>
+        <th>Force (kg)</th>
+        <th>Attempts</th>
+      </tr>
+    </thead>
+    <tbody id="lb-body">
+      <tr><td colspan="5" class="empty-msg">Loading…</td></tr>
+    </tbody>
+  </table>
+
+  <button class="unlock-btn" onclick="triggerUnlock()">Trigger unlock</button>
+  <p class="unlock-result" id="unlock-result"></p>
+</div>
+<script>
+  const TEST_PAYMENT_ID = 'test-hardware-unlock-000';
+
+  function rankClass(rank) {
+    if (rank === 1) return 'rank-1';
+    if (rank === 2) return 'rank-2';
+    if (rank === 3) return 'rank-3';
+    return '';
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  async function loadStats() {
+    const res = await fetch('/api/stats');
+    const d = await res.json();
+    document.getElementById('total-attempts').textContent = d.total_attempts ?? '—';
+    document.getElementById('unique-players').textContent = d.unique_players ?? '—';
+    document.getElementById('top-score').textContent = d.top_score ?? '—';
+    document.getElementById('avg-score').textContent = d.avg_score ?? '—';
+    document.getElementById('top-force').textContent = d.top_force ?? '—';
+  }
+
+  async function loadLeaderboard() {
+    const res = await fetch('/api/leaderboard');
+    const rows = await res.json();
+    const tbody = document.getElementById('lb-body');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">No attempts yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td class="rank-cell ${rankClass(r.rank)}">${r.rank}</td>
+        <td>${escHtml(r.nickname)}</td>
+        <td>${r.best_score}</td>
+        <td>${r.best_force}</td>
+        <td>${r.attempts}</td>
+      </tr>`).join('');
+  }
+
+  async function triggerUnlock() {
+    const msg = document.getElementById('unlock-result');
+    msg.textContent = 'Sending…';
+    const res = await fetch('/play/unlock/' + TEST_PAYMENT_ID, {method: 'POST'});
+    const d = await res.json();
+    msg.textContent = d.ok ? 'Unlock sent ✓' : 'Not in pending unlocks (403)';
+  }
+
+  function refresh() { loadStats(); loadLeaderboard(); }
+  refresh();
+  setInterval(refresh, 15000);
+</script>
+</body>
+</html>
