@@ -54,7 +54,7 @@ def save_attempt(player_id, payment_id, force_kg, score, category):
 def get_leaderboard(limit=10):
     with _connect() as conn:
         rows = conn.execute(
-            "SELECT p.nickname, MAX(a.score) AS best_score,"
+            "SELECT p.id AS player_id, p.nickname, MAX(a.score) AS best_score,"
             " MAX(a.force_kg) AS best_force, COUNT(a.id) AS attempts"
             " FROM attempts a"
             " JOIN players p ON p.id = a.player_id"
