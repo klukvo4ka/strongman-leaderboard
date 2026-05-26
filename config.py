@@ -1,5 +1,5 @@
 MOCK_MODE = True
-DB_PATH = "data/leaderboard.db"
+DB_PATH = "/tmp/leaderboard.db"
 FLASK_PORT = 5002
 STRIKE_PRICE = 5.0
 MACHINE_ID = "MACHINE_01"
